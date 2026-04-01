@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "QBit Token Registry Entry",
+  "description": "Schema for token and project metadata in the QBit Token Registry",
+  "type": "object",
+  "required": ["name", "symbol", "address", "chain_id", "type", "logo"],
+  "properties": {
+    "name": {
+      "type": "string",
+      "maxLength": 64,
+      "description": "Full token or project name"
+    },
+    "symbol": {
+      "type": "string",
+      "maxLength": 12,
+      "pattern": "^[A-Za-z0-9]+$",
+      "description": "Ticker symbol (e.g., QBIT, qBTC)"
+    },
+    "decimals": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 36,
+      "default": 18,
+      "description": "Number of decimal places"
+    },
+    "type": {
+      "type": "string",
+      "enum": ["QRC-20", "QRC-721", "QRC-1155", "native", "project"],
+      "description": "Token standard or project type"
+    },
+    "address": {
+      "type": "string",
+      "pattern": "^0x[0-9a-f]{40}$",
+      "description": "Contract address (0x-prefixed, lowercase, 42 characters)"
+    },
+    "chain_id": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 65535,
+      "description": "QBit chain ID (0 = native chain, >0 = QChain)"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 256,
+      "description": "Brief description of the token or project"
+    },
+    "website": {
+      "type": "string",
+      "format": "uri",
+      "description": "Project website URL"
+    },
+    "logo": {
+      "type": "string",
+      "const": "logo.png",
+      "description": "Logo filename (must be logo.png)"
+    },
+    "social": {
+      "type": "object",
+      "properties": {
+        "twitter": { "type": "string" },
+        "discord": { "type": "string" },
+        "telegram": { "type": "string" },
+        "github": { "type": "string" }
+      },
+      "additionalProperties": false,
+      "description": "Social media links"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "defi", "dex", "lending", "stablecoin", "wrapped", "governance",
+          "utility", "gaming", "nft", "meme", "oracle", "bridge",
+          "infrastructure", "privacy", "social", "ai", "rwa"
+        ]
+      },
+      "maxItems": 5,
+      "description": "Categorization tags (max 5)"
+    },
+    "total_supply": {
+      "type": "string",
+      "pattern": "^[0-9]+$",
+      "description": "Total supply as a decimal string (no decimals, raw units)"
+    },
+    "audit": {
+      "type": "string",
+      "format": "uri",
+      "description": "URL to audit report"
+    },
+    "coingecko_id": {
+      "type": "string",
+      "description": "CoinGecko listing ID for price data integration"
+    }
+  },
+  "additionalProperties": false
+}

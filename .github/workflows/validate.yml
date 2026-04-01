@@ -1,0 +1,97 @@
+name: Validate Registry Entries
+
+on:
+  pull_request:
+    paths:
+      - 'tokens/**'
+      - 'projects/**'
+
+jobs:
+  validate:
+    name: Validate info.json and logo
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install jsonschema validator
+        run: pip install jsonschema
+
+      - name: Validate token info.json files
+        run: |
+          SCHEMA="schema/token-info.schema.json"
+          ERRORS=0
+
+          for info_file in $(find tokens projects -name "info.json" -not -path "*/.example/*"); do
+            echo "Validating $info_file..."
+            if ! python3 -c "
+          import json, jsonschema, sys
+          schema = json.load(open('$SCHEMA'))
+          data = json.load(open('$info_file'))
+          try:
+              jsonschema.validate(data, schema)
+              print(f'  PASS: $info_file')
+          except jsonschema.ValidationError as e:
+              print(f'  FAIL: $info_file - {e.message}')
+              sys.exit(1)
+          "; then
+              ERRORS=$((ERRORS + 1))
+            fi
+          done
+
+          if [ $ERRORS -gt 0 ]; then
+            echo "::error::$ERRORS info.json file(s) failed validation"
+            exit 1
+          fi
+
+      - name: Validate logo files
+        run: |
+          ERRORS=0
+
+          for dir in $(find tokens projects -mindepth 1 -maxdepth 1 -type d -not -name ".example"); do
+            LOGO="$dir/logo.png"
+            INFO="$dir/info.json"
+
+            # Check info.json exists
+            if [ ! -f "$INFO" ]; then
+              echo "::error::Missing info.json in $dir"
+              ERRORS=$((ERRORS + 1))
+              continue
+            fi
+
+            # Check logo.png exists
+            if [ ! -f "$LOGO" ]; then
+              echo "::error::Missing logo.png in $dir"
+              ERRORS=$((ERRORS + 1))
+              continue
+            fi
+
+            # Check logo file size (max 100 KB)
+            SIZE=$(stat -c%s "$LOGO" 2>/dev/null || stat -f%z "$LOGO")
+            if [ "$SIZE" -gt 102400 ]; then
+              echo "::error::Logo too large in $dir: ${SIZE} bytes (max 100 KB)"
+              ERRORS=$((ERRORS + 1))
+            fi
+
+            # Check logo is valid PNG
+            if ! file "$LOGO" | grep -q "PNG image"; then
+              echo "::error::Logo is not a valid PNG in $dir"
+              ERRORS=$((ERRORS + 1))
+            fi
+
+            echo "  OK: $dir (logo ${SIZE} bytes)"
+          done
+
+          if [ $ERRORS -gt 0 ]; then
+            echo "::error::$ERRORS logo validation error(s)"
+            exit 1
+          fi
+
+      - name: Check for duplicate addresses
+        run: |
+          ADDRESSES=$(find tokens -name "info.json" -not -path "*/.example/*" -exec jq -r '.address' {} \; | sort)
+          DUPES=$(echo "$ADDRESSES" | uniq -d)
+          if [ -n "$DUPES" ]; then
+            echo "::error::Duplicate token addresses found: $DUPES"
+            exit 1
+          fi
+          echo "No duplicate addresses found."

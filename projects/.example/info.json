@@ -1,0 +1,17 @@
+{
+  "name": "Example DEX",
+  "symbol": "EDEX",
+  "type": "project",
+  "address": "0x0000000000000000000000000000000000000000",
+  "chain_id": 0,
+  "description": "This is an example project listing. Copy this folder for your DEX, lending protocol, or other project.",
+  "website": "https://example-dex.com",
+  "logo": "logo.png",
+  "social": {
+    "twitter": "",
+    "discord": "",
+    "telegram": "",
+    "github": ""
+  },
+  "tags": ["dex", "defi"]
+}
